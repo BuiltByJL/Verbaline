@@ -4,7 +4,78 @@
 
 # Verbaline
 
-**Private, on-device voice dictation for macOS.** Hold **fn**, talk, let go, and your words appear wherever your cursor is: cleaned up, punctuated and formatted. Highlight text and hold **fn + Control** to rewrite it by voice.
+**Private, on-device voice dictation for macOS, in two versions.** Hold **fn**, talk, let go, and your words appear wherever your cursor is.
+
+- **[Verbaline Lite](#verbaline-lite)** (start here): tiny and quick to set up. It uses the speech engine built into macOS, so there is no speech model to download and no Homebrew.
+- **[Verbaline](#verbaline-full-version)** (the full version): more accurate, and does more (AI cleanup, Command Mode, writing styles, snippets, history, Insights). It uses Whisper and a one-time 1.6 GB speech model download.
+
+Both run on your Mac, need no account and have no subscription.
+
+> A personal project shared as-is. It is built and tested on one Mac, so expect rough edges elsewhere. Issues and pull requests are welcome.
+
+> **Will it work on my Mac?** You need a Mac with an Apple chip (M1 or newer) running macOS 26 or newer. To check, click the Apple menu, then **About This Mac**. There is no ready-made download: you build it yourself by pasting a few commands into Terminal (see [Install Lite](#install-lite) or [Install](#install)).
+
+---
+
+## Verbaline Lite
+
+Verbaline Lite is the small version, and the one to try first. Hold **fn**, talk, let go, and your words are pasted where your cursor is. It uses Apple's on-device speech engine, which is built into macOS 26, so there is no speech model to download and nothing to install with Homebrew.
+
+| | Verbaline Lite | Verbaline (full) |
+|---|---|---|
+| **Speech engine** | Apple's on-device speech engine, built into macOS | Whisper large-v3-turbo, through whisper.cpp |
+| **Download before first use** | None | 1.6 GB speech model |
+| **Memory** | About 15 MB while idle | About 1.2 GB for Whisper\* |
+| **Words wrong in a 270-clip test\*** | 10.0% | 7.5% |
+| **Text ready after you let go** | About 0.1 s, even after a 10-minute talk\* | About 0.3 s for a typical dictation, once warmed up |
+| **Needs Homebrew** | No | Yes |
+| **Extras** | Word list, music turned down while you talk, Copy Last Dictation | AI cleanup, Command Mode, writing styles, snippets, spoken commands, history, Insights, "make this prompt better" |
+
+**The full version is more accurate.** In the test above, Lite got 10.0% of words wrong and full Verbaline 7.5%. Full Verbaline got fewer words wrong in every group of the test except plain whispered speech, where Lite did better. If accuracy matters most to you, use full Verbaline.
+
+<sub>\* Measured in November 2026 on one Mac. The test used 270 recordings of real people: normal speech, the same sped up to 1.5x and 2x, whispered, whispered with other voices in the background, and slurred speech. The Whisper numbers come from a development build that uses the 8-bit version of the same Whisper model; the full version here downloads the larger full-size model and was not measured separately. Lite's memory is its own app: Apple's speech engine runs in macOS helper processes, which use more memory while they work (about 90 MB in one test) and shrink again afterwards. The 0.1 s comes from a test that fed recordings in at real speed, with live transcription on.</sub>
+
+### What Lite does
+
+- **Hold fn** to talk, let go to paste. **Double-tap fn** for hands-free, and tap **fn** again to stop. **Esc** cancels. A recording stops by itself after 15 minutes.
+- **Live transcription.** Lite turns your speech into text while you talk, so the text is ready almost as soon as you let go.
+- **Simple cleanup.** Removes fillers like "um" and "uh". There is no AI rewriting.
+- **Word list.** Shared with full Verbaline. **Edit Word List…** in the menu opens it; a line like `clod -> Claude` fixes a word the engine keeps getting wrong.
+- **Music While Talking.** If sound is playing while you talk, Lite turns your Mac's volume down to 50% (or 70%, 25% or mute, in the menu), on the speakers and on headphones, then puts it back. The music keeps playing.
+- **Nothing lost.** With no text box selected, your words stay on the clipboard. **Copy Last Dictation** in the menu copies your last text again; if a dictation failed, it turns the saved recording into text and copies that.
+- **New, and not yet tested with a real music app:** with music playing on the MacBook's own speakers, Lite can also record what the Mac is playing and leave out the song's words that the microphone picked up. This needs the **System Audio Recording** permission; without it, Lite uses a stricter speech filter instead. So far it has been tested only on made-up mixes of speech and music.
+
+Lite leaves out AI cleanup, Command Mode, writing styles, snippets, spoken commands like "new line", history, Insights and the daily update check.
+
+### Install Lite
+
+You need a Mac with an Apple chip (M1 or newer), macOS 26 or newer, and Apple's command line tools (run `xcode-select --install` in Terminal if you don't have them).
+
+1. **Open Terminal** (press Command-Space, type `Terminal`, press Return), paste this and press Return:
+   ```bash
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/BuiltByJL/Verbaline/main/scripts/install-lite.sh)"
+   ```
+   It downloads the code into a temporary folder, sets up signing so macOS remembers Lite's permissions (if a keychain window asks about `codesign`, click **Always Allow**), builds Lite, installs it in Applications, starts it, and deletes the temporary folder. You can [read the script](scripts/install-lite.sh) first.
+2. Allow the **Microphone** when asked. Then turn on **Verbaline Lite** in **System Settings, Privacy & Security, Accessibility**, and in **Input Monitoring**.
+3. In **System Settings, Keyboard**, set **"Press globe key to"** to **Do Nothing**, if your Mac has that option.
+4. Click into any text box, hold **fn**, say a sentence, and let go.
+
+**Update:** run the same command again. Lite does not check for updates by itself. Only run one dictation app at a time: quit full Verbaline while you use Lite.
+
+Building from your own `git clone`: `./build-lite.sh` builds Lite, and `./build-lite.sh --install` also installs it (see [Keep permissions across rebuilds](#keep-permissions-across-rebuilds) for signing).
+
+### Lite and your privacy
+
+- Your speech becomes text on your Mac, through Apple's on-device engine. Lite has no update check and downloads no model of its own (macOS may download its English speech files the first time). Lite sends nothing about you or your dictation anywhere.
+- **Lite keeps your last recording**, so a failed dictation is never lost: `~/Library/Application Support/Verbaline/Lite last recording.wav`. Each dictation replaces the one before (about 19 MB for 10 minutes). You can delete it any time.
+- Lite keeps no history: it remembers only your last text, until you quit it. What it writes to the macOS system log is numbers only, like lengths and timings, never your words.
+- With music on the speakers and System Audio Recording allowed, Lite records what the Mac is playing during a dictation, in memory only, to tell the song's words apart from yours. It is not saved.
+
+---
+
+## Verbaline (full version)
+
+Hold **fn**, talk, let go, and your words appear wherever your cursor is: cleaned up, punctuated and formatted. Highlight text and hold **fn + Control** to rewrite it by voice.
 
 Everything runs on your Mac. Speech recognition uses Whisper (large-v3-turbo, through whisper.cpp), and cleanup and rewriting use Apple's on-device model. Verbaline needs no account and has no subscription. It goes online only to download the speech model once and, unless you turn it off, to check once a day whether a newer version is out (see [Privacy](#privacy)).
 
@@ -13,10 +84,6 @@ Everything runs on your Mac. Speech recognition uses Whisper (large-v3-turbo, th
 <p align="center">
   <img src="docs/images/panel.png" width="330" alt="The Verbaline menu bar panel: status, today's words, speed, last dictation, quick switches">
 </p>
-
-> A personal project shared as-is. It is built and tested on one Mac, so expect rough edges elsewhere. Issues and pull requests are welcome.
-
-> **Will it work on my Mac?** You need a Mac with an Apple chip (M1 or newer) running macOS 26 or newer. To check, click the Apple menu, then **About This Mac**. There is no ready-made download: you build it yourself by pasting a few commands into Terminal (see [Install](#install)).
 
 ---
 
@@ -273,6 +340,8 @@ If you ran `brew upgrade whisper-cpp`, run the update command again. Verbaline u
 3. To remove your history, word list, snippets and the speech model too, delete the folder `~/Library/Application Support/Verbaline` (in Finder: Go, then Go to Folder).
 4. Optional: if you no longer need it, run `brew uninstall whisper-cpp`.
 
+**Verbaline Lite:** click its menu bar icon, then **Quit Verbaline Lite**. Drag **Verbaline Lite** from Applications to the Trash, and delete `~/Library/Application Support/Verbaline/Lite last recording.wav`. Leave the rest of that folder if you still use full Verbaline (the word list is shared).
+
 ## Troubleshooting
 
 | What you see | What to do |
@@ -294,6 +363,8 @@ Still stuck? [Open an issue](https://github.com/BuiltByJL/Verbaline/issues) with
 ---
 
 ## Privacy
+
+This section is about full Verbaline. Verbaline Lite differs in a few ways: see [Lite and your privacy](#lite-and-your-privacy).
 
 - **Audio is not saved.** Your voice is held in memory while you speak and then discarded. Verbaline's normal code never writes audio to disk. The only code that writes audio files is in test-only builds, which are not part of a normal `./build.sh`.
 - **Network use 1: the speech model download.** The first time you launch Verbaline, the menu bar panel offers a one-time download (1.6 GB) of the Whisper model from Hugging Face (`huggingface.co/ggerganov/whisper.cpp`). It only starts when you click, and it is a plain file download: Verbaline sends nothing about you. Once the model is saved, Whisper and Apple's model both run on your Mac, and Verbaline does not send your audio or text anywhere.
@@ -330,7 +401,7 @@ The full run needs the screen unlocked, and some tests briefly open a small wind
 
 ## Credits
 
-- Speech recognition: [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) running OpenAI's Whisper large-v3-turbo model.
+- Speech recognition: [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) running OpenAI's Whisper large-v3-turbo model. Verbaline Lite uses Apple's on-device speech engine (SpeechAnalyzer) in macOS 26.
 - AI use: built with AI help. The code was written together with Claude (Anthropic's AI coding assistant), credited as co-author on every commit. Jayden Ling chose what to build and directed the work.
 - Apple, Mac, macOS and Apple Intelligence are trademarks of Apple Inc. Verbaline is an independent project, not affiliated with or endorsed by Apple or OpenAI.
 
