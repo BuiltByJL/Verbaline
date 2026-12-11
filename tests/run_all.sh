@@ -50,6 +50,9 @@ WH="$(brew --prefix whisper-cpp)"; GG="$(brew --prefix ggml)"
   -Xlinker -rpath -Xlinker "$WH/lib" src/WhisperTranscriber.swift src/WhisperEngine.swift src/SpeechGate.swift src/MeetingTypes.swift \
   src/MeetingTranscriber.swift src/MeetingSummarizer.swift tests/meeting_pipeline_test.swift -o "$BIN/meeting_pipeline_test" || exit 1
 "${SW[@]}" src/MusicDucker.swift src/AudioRecorder.swift src/MicCapture.swift tests/ducker_test.swift -o "$BIN/ducker_test" || exit 1
+"${SW[@]}" src/SpeechGate.swift tests/music_quiet_voice_test.swift -o "$BIN/music_quiet_voice_test" || exit 1
+"${SW[@]}" src/TextCleaner.swift src/PersonalDictionary.swift lite/LiteText.swift tests/lite_text_test.swift -o "$BIN/lite_text_test" || exit 1
+"${SW[@]}" lite/LiteEcho.swift tests/lite_echo_test.swift -o "$BIN/lite_echo_test" || exit 1
 "${SW[@]}" src/MeetingTypes.swift src/MeetingAudio.swift src/SystemAudioTap.swift src/MicCapture.swift src/AudioRecorder.swift \
   tests/meeting_audio_test.swift -o "$BIN/meeting_audio_test" || exit 1
 "${SW[@]}" -import-objc-header bridging.h -Xcc -I"$WH/include" -Xcc -I"$GG/include" -L"$WH/lib" -lwhisper -L"$GG/lib" -lggml \
@@ -90,6 +93,9 @@ run meeting_summarizer "$BIN/meeting_summarizer_test" ${QUICKARG[@]+"${QUICKARG[
 run gate env GATE_SEED=7 GATE_SKIP_STT=1 "$BIN/gate_test"
 run dictionary "$BIN/dictionary_test" --skip-stt
 run engine "$BIN/engine_test" build/test_audio/correction_wait.wav
+run music_quiet_voice "$BIN/music_quiet_voice_test" build/test_audio/correction_wait.wav
+run lite_text "$BIN/lite_text_test"   # Verbaline Lite
+run lite_echo "$BIN/lite_echo_test"   # Verbaline Lite
 run meeting_transcriber "$BIN/meeting_transcriber_test" build/transcriber_test/t3.wav build/test_audio/long.wav build/transcriber_test/t1.wav \
   build/transcriber_test/t2.wav build/messy.wav   # fake-transcriber logic, then a ~3 min joined recording: chunked vs one-go Whisper
 run meeting_pipeline "$BIN/meeting_pipeline_test" build/meeting   # two-voice meeting -> live lines -> note -> saved and loaded back
