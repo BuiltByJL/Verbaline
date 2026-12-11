@@ -15,9 +15,9 @@ import Foundation
 //     installCommand / aiPrompt                   what the update notice lets you copy
 
 final class UpdateChecker {
-    static let versionURL = URL(string: "https://raw.githubusercontent.com/JLFinance25/Verbaline/main/Info.plist")!
+    static let versionURL = URL(string: "https://raw.githubusercontent.com/BuiltByJL/Verbaline/main/Info.plist")!
     static let installCommand =
-        #"/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/JLFinance25/Verbaline/main/scripts/install.sh)""#
+        #"/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/BuiltByJL/Verbaline/main/scripts/install.sh)""#
     static let aiPrompt = """
         Please update Verbaline (the dictation app on my Mac) to the newest version. Run this command in Terminal, \
         explain in plain English what it's doing, and tell me if anything fails:

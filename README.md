@@ -179,13 +179,13 @@ Click **Insights** in the panel to see your words, pace, streaks, a calendar of 
 If you use an AI assistant that can run commands on your Mac, such as [Claude Code](https://claude.com/claude-code), paste the prompt below into it and it will do the setup for you. A chat-only assistant (one that can't run commands) can still walk you through the steps below one at a time.
 
 ```text
-Please install Verbaline for me, a free on-device dictation app for macOS: https://github.com/JLFinance25/Verbaline
+Please install Verbaline for me, a free on-device dictation app for macOS: https://github.com/BuiltByJL/Verbaline
 
 Before you start, check that this Mac has an Apple chip (M1 or newer) and macOS 26 or newer. If it doesn't, stop and tell me.
 Explain each step in plain English and ask me before installing anything.
 
 1. Make sure Apple's command line tools are installed (xcode-select --install) and that Homebrew is installed (https://brew.sh). Ask before installing either one.
-2. Run this command. It installs the speech engine (whisper-cpp), sets up signing so macOS remembers Verbaline's permissions, then builds and installs Verbaline: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/JLFinance25/Verbaline/main/scripts/install.sh)"
+2. Run this command. It installs the speech engine (whisper-cpp), sets up signing so macOS remembers Verbaline's permissions, then builds and installs Verbaline: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/BuiltByJL/Verbaline/main/scripts/install.sh)"
    If a keychain prompt about codesign appears, tell me to click "Always Allow".
 3. Then guide me through these, one at a time, waiting for me after each:
    - click the new Verbaline icon in the menu bar and click "Download the speech model" (1.6 GB, one time)
@@ -207,7 +207,7 @@ If any step fails, show me the error and explain it before trying anything else.
 3. **Install Homebrew** from [brew.sh](https://brew.sh) if you don't have it.
 4. **Install Verbaline** with one command:
    ```bash
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/JLFinance25/Verbaline/main/scripts/install.sh)"
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/BuiltByJL/Verbaline/main/scripts/install.sh)"
    ```
    It installs the speech engine (whisper-cpp), sets up signing so macOS remembers Verbaline's permissions (if a keychain window asks about `codesign`, click **Always Allow**), builds Verbaline into a temporary folder, installs it in Applications, starts it, and deletes the temporary folder. You can [read the script](scripts/install.sh) first.
 5. **Download the speech model.** A waveform icon appears in your menu bar. Click it, then click the **Download the speech model** prompt. This is a one-time 1.6 GB download into `~/Library/Application Support/Verbaline/models/`. Verbaline checks the file's size and SHA-256 fingerprint and only uses it if both match. You can keep working while it downloads.
@@ -256,7 +256,7 @@ Verbaline checks once a day whether a newer version is out. When one is, the men
 
 - **Copy Command and Open Terminal:** paste with Command-V and press Return. It's the same command as the install:
   ```bash
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/JLFinance25/Verbaline/main/scripts/install.sh)"
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/BuiltByJL/Verbaline/main/scripts/install.sh)"
   ```
 - **Copy Prompt for My AI:** paste it into an assistant that can run commands on your Mac, like Claude Code, and it runs the update for you.
 
@@ -289,7 +289,7 @@ If you ran `brew upgrade whisper-cpp`, run the update command again. Verbaline u
 | macOS asks for permissions again after every update | Update with the [install command](#update), which sets up signing. If you build from your own clone, see [Keep permissions across rebuilds](#keep-permissions-across-rebuilds). |
 | `./build.sh` fails with a compiler or SDK error | Install or update the Command Line Tools with `xcode-select --install`, or check **System Settings, General, Software Update**. |
 
-Still stuck? [Open an issue](https://github.com/JLFinance25/Verbaline/issues) with your macOS version, what you did, and what happened.
+Still stuck? [Open an issue](https://github.com/BuiltByJL/Verbaline/issues) with your macOS version, what you did, and what happened.
 
 ---
 

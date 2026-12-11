@@ -1,7 +1,7 @@
 #!/bin/bash
 # Installs Verbaline, or updates it to the newest version. The same command does both:
 #
-#   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/JLFinance25/Verbaline/main/scripts/install.sh)"
+#   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/BuiltByJL/Verbaline/main/scripts/install.sh)"
 #
 # It downloads the newest code into a temporary folder, builds it, replaces /Applications/Verbaline.app,
 # then deletes the temporary folder. Your word list, history, snippets and speech model live in
@@ -11,7 +11,7 @@
 # after its local.env (signing settings) is kept. You can get it back from the Trash if you need it.
 set -euo pipefail
 
-REPO="${VERBALINE_REPO:-https://github.com/JLFinance25/Verbaline.git}"   # override only for testing
+REPO="${VERBALINE_REPO:-https://github.com/BuiltByJL/Verbaline.git}"   # override only for testing
 SUPPORT="$HOME/Library/Application Support/Verbaline"
 SAVED_ENV="$SUPPORT/build.env"          # local.env kept between installs, since the code folder is deleted
 OLD_FOLDER="$HOME/Verbaline"
@@ -50,7 +50,7 @@ echo "Newest version: $VERSION"
 # Signing settings (local.env): from the last install, else from an old Verbaline folder.
 mkdir -p "$SUPPORT"
 OLD_IS_CLONE=0
-if [[ -d "$OLD_FOLDER/.git" ]] && git -C "$OLD_FOLDER" remote get-url origin 2>/dev/null | grep -qi 'JLFinance25/Verbaline'; then
+if [[ -d "$OLD_FOLDER/.git" ]] && git -C "$OLD_FOLDER" remote get-url origin 2>/dev/null | grep -qiE '(BuiltByJL|JLFinance25)/Verbaline'; then
   OLD_IS_CLONE=1
 fi
 if [[ ! -f "$SAVED_ENV" && $OLD_IS_CLONE == 1 && -f "$OLD_FOLDER/local.env" ]]; then
