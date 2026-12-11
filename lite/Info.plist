@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.verbaline.lite</string>
+    <key>CFBundleName</key><string>Verbaline Lite</string>
+    <key>CFBundleDisplayName</key><string>Verbaline Lite</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleExecutable</key><string>Verbaline Lite</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>26.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSAudioCaptureUsageDescription</key><string>With music on the MacBook speakers, Verbaline Lite listens to what the Mac is playing so it can tell the song's lyrics apart from your words and leave them out. The music itself isn't changed or saved, and nothing leaves this Mac.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Verbaline Lite uses the microphone to turn your speech into text while you hold fn. The sound is never saved, and nothing leaves this Mac.</string>
+    <key>NSSpeechRecognitionUsageDescription</key><string>Verbaline Lite uses Apple's on-device speech engine to turn your speech into text. Nothing leaves this Mac.</string>
+</dict>
+</plist>

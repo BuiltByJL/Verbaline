@@ -4,3 +4,4 @@ local.env
 .claude/
 .claude-flow/
 *.wav
+!resources/*.wav
