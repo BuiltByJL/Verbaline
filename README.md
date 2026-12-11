@@ -331,6 +331,7 @@ The full run needs the screen unlocked, and some tests briefly open a small wind
 ## Credits
 
 - Speech recognition: [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) running OpenAI's Whisper large-v3-turbo model.
+- AI use: built with AI help. The code was written together with Claude (Anthropic's AI coding assistant), credited as co-author on every commit. Jayden Ling chose what to build and directed the work.
 - Apple, Mac, macOS and Apple Intelligence are trademarks of Apple Inc. Verbaline is an independent project, not affiliated with or endorsed by Apple or OpenAI.
 
 ## License
