@@ -6,7 +6,8 @@ import AudioToolbox
 // -----------
 // While you dictate with sound playing out loud on the Mac's own speakers, turns the Mac's volume down
 // (to `level` × your volume: 50% by default, or 25%, 10% or mute from the settings menu) with a short fade, and back up when you're done. Music keeps
-// playing; nothing is paused or muted. Headphones and AirPods are left alone: the mic can't hear them.
+// playing; nothing is paused or muted. With headphones or AirPods playing, their volume goes to
+// `headphoneLevel` × your volume (50%) instead, so your music is quieter while you talk.
 //
 //     duck() -> Bool     call when recording starts; true if it turned the volume down
 //     restore()          call when recording ends (or is cancelled); safe to call when nothing was ducked
@@ -17,6 +18,7 @@ import AudioToolbox
 
 final class MusicDucker {
     var level: Float = 0.5
+    var headphoneLevel: Float = 0.5    // same as the speakers' default 50%
     private(set) var isDucked = false
     private var original: Float = 0
     private var device: AudioDeviceID?   // the speakers we turned down (headphones plugged in later don't count)
@@ -36,13 +38,38 @@ final class MusicDucker {
         return running != 0
     }
 
+    /// Sound is going to headphones (AirPods or other Bluetooth, or the headphone jack) and something is playing.
+    static func headphonesArePlaying() -> Bool {
+        guard let out = defaultOutput(), isHeadphones(out) else { return false }
+        return isRunning(out)
+    }
+
+    static func isHeadphones(_ out: AudioDeviceID) -> Bool {
+        let transport = AudioRecorder.transportType(out)
+        if transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE { return true }
+        return transport == kAudioDeviceTransportTypeBuiltIn && !AudioRecorder.defaultOutputIsBuiltIn()   // 'hdpn' jack
+    }
+
+    private static func isRunning(_ out: AudioDeviceID) -> Bool {
+        var running: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
+                                              mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectGetPropertyData(out, &addr, 0, nil, &size, &running) == noErr else { return false }
+        return running != 0
+    }
+
+    /// `headphonesWerePlaying`: checked before the start chime, so the chime alone doesn't count as music.
     @discardableResult
-    func duck() -> Bool {
-        guard !isDucked, Self.speakersArePlaying(), let out = Self.defaultOutput(), let now = Self.volume(out), now > 0.02
+    func duck(headphonesWerePlaying: Bool = true) -> Bool {
+        guard !isDucked, let out = Self.defaultOutput(), let now = Self.volume(out), now > 0.02 else { return false }
+        let fraction: Float
+        if Self.speakersArePlaying() { fraction = level }
+        else if headphonesWerePlaying, Self.headphonesArePlaying() { fraction = headphoneLevel }
         else { return false }
         device = out
         original = now
-        ducked = max(0, now * level)   // level 0 = mute (still playing, just silent)
+        ducked = max(0, now * fraction)   // level 0 = mute (still playing, just silent)
         defaults.set(original, forKey: Self.savedKey)   // so a crash can't leave your music quiet
         isDucked = true
         ramp(to: ducked)

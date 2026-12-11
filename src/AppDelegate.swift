@@ -525,7 +525,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Turn speaker music down once this is really dictation (not a quick tap), after the chime.
         DispatchQueue.main.asyncAfter(deadline: .now() + tapMax + 0.02) { [weak self] in
             guard let self, self.ignoreMacAudio, self.mode == .pushToTalk || self.mode == .handsFree else { return }
-            self.ducker.duck()
+            self.ducker.duck(headphonesWerePlaying: false)   // full Verbaline leaves headphones alone (Lite turns them down)
         }
         if aiCleanup { cleaner.prewarm() }   // the on-device model unloads when idle; wake it while you talk
         transcriber.prewarm()                 // same for Whisper: the Mac may have moved it out of memory

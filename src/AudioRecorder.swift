@@ -14,6 +14,8 @@ final class AudioRecorder {
 
     /// 0…1 loudness, delivered on the main thread ~45×/s while recording.
     var onLevel: ((Float) -> Void)?
+    /// Each new piece of 16 kHz mono audio as it arrives, on the audio thread (for live transcription). Optional.
+    var onSamples: (([Float]) -> Void)?
 
     /// Applies to the next `start()`.
     var noiseReduction = true {
@@ -235,7 +237,7 @@ final class AudioRecorder {
         return status == noErr ? result : value
     }
 
-    private static func transportType(_ device: AudioDeviceID) -> UInt32 {
+    static func transportType(_ device: AudioDeviceID) -> UInt32 {
         property(device, kAudioDevicePropertyTransportType, default: UInt32(0))
     }
 
@@ -307,7 +309,9 @@ final class AudioRecorder {
         lock.lock()
         guard accepting else { lock.unlock(); return }
         samples.append(contentsOf: chunk)
+        let live = onSamples
         lock.unlock()
+        live?(Array(chunk))
 
         let rms = (sumSquares / Float(n)).squareRoot()
         let db = 20 * log10(max(rms, 1e-7))

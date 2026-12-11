@@ -24,8 +24,9 @@ import Accelerate
 //   3. Replaces everything else (silence, clicks, riffles) with digital silence, capped at a short
 //      pause, so long gaps are compressed but sentence boundaries are still audible to the recognizer.
 //   4. Reports hasSpeech == false when there is not enough voiced speech (chips only, silence, hum).
-//   5. Whispering has no pitch, so if NO voiced speech was found, a fallback looks for long stretches
-//      (>= 0.5 s in total) of loud, smooth sound and passes those on instead of dropping the recording.
+//   5. Whispering has no pitch, so a second test looks for long stretches of loud, smooth sound. If NO
+//      voiced speech was found, those stretches (>= 0.5 s in total) are passed on instead of dropping the
+//      recording; if some was, they are kept as well, so whispered words between voiced bits survive.
 //
 // Audio inside a kept stretch is never altered (apart from 5 ms fades at the cut points).
 //
@@ -61,6 +62,7 @@ enum SpeechGate {
         var p = Params()
         p.absMinDB = MusicGateTuning.absMinDB
         p.capBelowSpeechDB = MusicGateTuning.capBelowSpeechDB
+        p.keepWhisperedStretches = false   // music is loud and smooth too
         return p
     }
 
@@ -134,6 +136,13 @@ enum SpeechGate {
         var sustainedCrestMax: Float = 3.0
         var sustainedMinRunMs = 240.0
         var sustainedMinTotalMs = 500.0
+        /// Also keep those loud, smooth stretches when voiced speech WAS found (a whisper has a few voiced bits;
+        /// without this the whispered words around them were cut). Off when music plays on the speakers.
+        var keepWhisperedStretches = true
+        /// ... using a lower bar than the no-voice fallback: next to real voiced speech, whispers measured only
+        /// 5-9 dB above the room's noise floor (Expresso/EARS recordings). Clicks still fail the smoothness test.
+        var whisperAboveFloorDB: Float = 6
+        var whisperMinRunMs = 160.0
 
         var fadeMs = 5.0
 
@@ -198,16 +207,45 @@ enum SpeechGate {
     static func analyze(_ x: [Float], sampleRate sr: Double, params p: Params) -> Analysis {
         var A = analyzeVoiced(x, sampleRate: sr, params: p)
         if !A.hasSpeech { applySustainedFallback(&A, params: p) }
+        else if p.keepWhisperedStretches { addSustainedStretches(&A, params: p) }
         return A
     }
 
     /// No voiced speech was found. Is there still a long stretch of loud, smooth sound (whispering)?
     /// If so, say "speech" and keep just those stretches; the recognizer makes the final call.
     private static func applySustainedFallback(_ A: inout Analysis, params p: Params) {
+        guard let (segs, total) = sustainedStretches(A, params: p, aboveFloorDB: p.sustainedAboveFloorDB,
+                                                     minRunMs: p.sustainedMinRunMs) else { return }
+        A.sustainedSeconds = total
+        guard total * 1000 >= p.sustainedMinTotalMs else { return }
+        A.segments = segs
+        A.usedFallback = true
+        A.hasSpeech = true
+    }
+
+    /// Voiced speech WAS found, but a whisper usually has only a few voiced sounds in it: keep the loud, smooth
+    /// stretches around them too, or the whispered words between them are cut out.
+    private static func addSustainedStretches(_ A: inout Analysis, params p: Params) {
+        guard let (segs, total) = sustainedStretches(A, params: p, aboveFloorDB: p.whisperAboveFloorDB,
+                                                     minRunMs: p.whisperMinRunMs), !segs.isEmpty else { return }
+        A.sustainedSeconds = total
+        let mergeGap = Int(p.mergeGapMs / 1000 * A.sampleRate)
+        var merged: [(start: Int, end: Int)] = []
+        for s in (A.segments + segs).sorted(by: { $0.start < $1.start }) {
+            if var last = merged.last, s.start <= last.end + mergeGap {
+                last.end = max(last.end, s.end); merged[merged.count - 1] = last
+            } else { merged.append(s) }
+        }
+        A.segments = merged
+    }
+
+    /// Long runs of loud (well above the noise floor), smooth (not clicky) sound, padded and merged.
+    private static func sustainedStretches(_ A: Analysis, params p: Params, aboveFloorDB: Float,
+                                           minRunMs: Double) -> ([(start: Int, end: Int)], Double)? {
         let F = A.dB.count
-        guard F > 0, A.hop > 0 else { return }
+        guard F > 0, A.hop > 0 else { return nil }
         let hopSec = Double(A.hop) / A.sampleRate, winSec = Double(A.win) / A.sampleRate
-        let gate = max(p.absMinDB, A.floorDB + p.sustainedAboveFloorDB)
+        let gate = max(p.absMinDB, A.floorDB + aboveFloorDB)
         var ok = (0..<F).map { A.dB[$0] >= gate && A.crest[$0] <= p.sustainedCrestMax }
         // bridge dips of up to 2 frames
         var i = 0
@@ -226,12 +264,9 @@ enum SpeechGate {
             var j = i
             while j < F && ok[j] { j += 1 }
             let span = Double(j - i - 1) * hopSec + winSec
-            if span * 1000 >= p.sustainedMinRunMs { runs.append((i, j - 1)); total += span }
+            if span * 1000 >= minRunMs { runs.append((i, j - 1)); total += span }
             i = j
         }
-        A.sustainedSeconds = total
-        guard total * 1000 >= p.sustainedMinTotalMs else { return }
-
         let n = A.sampleCount, sr = A.sampleRate
         let padB = Int(p.padBeforeMs / 1000 * sr), padA = Int(p.padAfterMs / 1000 * sr)
         let mergeGap = Int(p.mergeGapMs / 1000 * sr)
@@ -242,9 +277,7 @@ enum SpeechGate {
                 last.end = max(last.end, e); segs[segs.count - 1] = last
             } else { segs.append((s, e)) }
         }
-        A.segments = segs
-        A.usedFallback = true
-        A.hasSpeech = true
+        return (segs, total)
     }
 
     private static func analyzeVoiced(_ x: [Float], sampleRate sr: Double, params p: Params) -> Analysis {
@@ -563,6 +596,9 @@ enum SpeechGate {
 
 /// Separate so the tuning test can try values without rebuilding the app.
 enum MusicGateTuning {
-    static var absMinDB: Float = -46
+    /// Was -46. Real dictations with music on measured -43 to -54 dB, and at -46 the gate threw most of a quiet voice
+    /// away (real human clips at that level: 38-44% of words wrong, sentence endings lost). At -56 they're back to
+    /// 4-5%, and the speaker-leak recordings (build/leak) give exactly the same result as at -46 (2026-11-23).
+    static var absMinDB: Float = -56
     static var capBelowSpeechDB: Float = 20
 }
